@@ -1,0 +1,199 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #ffffff;
+  --ink: #111111;
+  --mute: #4a4a4a;
+  --line: #111111;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --font-sans: var(--font-space);
+  --font-mono: var(--font-jetbrains);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 96px;
+}
+
+html,
+body {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  font-family: var(--font-space), "Space Grotesk", sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background: #111111;
+  color: #ffffff;
+}
+
+.hairline {
+  border: 1px solid var(--line);
+}
+
+.hairline-b {
+  border-bottom: 1px solid var(--line);
+}
+
+.hairline-t {
+  border-top: 1px solid var(--line);
+}
+
+.hairline-r {
+  border-right: 1px solid var(--line);
+}
+
+.hairline-l {
+  border-left: 1px solid var(--line);
+}
+
+.studio-input,
+.studio-select,
+.studio-textarea {
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #111111;
+  border-radius: 0;
+  padding: 0.7rem 0.8rem;
+  outline: none;
+}
+
+.studio-input:focus,
+.studio-select:focus,
+.studio-textarea:focus {
+  background: #f6f6f6;
+}
+
+.studio-textarea {
+  min-height: 5.5rem;
+  resize: vertical;
+}
+
+.circle-btn {
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid #111111;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  background: #ffffff;
+  flex: 0 0 auto;
+}
+
+.circle-btn:hover,
+.circle-btn.is-active {
+  background: #111111;
+  color: #ffffff;
+}
+
+.seg-btn {
+  border: 0;
+  border-right: 1px solid #111111;
+  border-bottom: 1px solid #111111;
+  background: #ffffff;
+  padding: 0.75rem 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.seg-btn.is-active,
+.seg-btn:hover {
+  background: #111111;
+  color: #ffffff;
+}
+
+.cell-grid {
+  display: grid;
+  border-top: 1px solid #111111;
+  border-left: 1px solid #111111;
+}
+
+.chip {
+  border: 1px solid #111111;
+  background: #ffffff;
+  padding: 0.45rem 0.7rem;
+  font-size: 0.78rem;
+  text-align: left;
+}
+
+.chip.is-active,
+.chip:hover {
+  background: #111111;
+  color: #ffffff;
+}
+
+.mono-block {
+  font-family: var(--font-jetbrains), "JetBrains Mono", monospace;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.poster-frame {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #f3f3f3;
+}
+
+.table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.studio-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 720px;
+}
+
+.studio-table th,
+.studio-table td {
+  border: 1px solid #111111;
+  padding: 0.7rem 0.75rem;
+  vertical-align: top;
+  text-align: left;
+  font-size: 0.86rem;
+}
+
+.studio-table th {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.68rem;
+}
+
+.keyword-cell {
+  font-family: var(--font-jetbrains), "JetBrains Mono", monospace;
+  font-size: 0.74rem;
+}
