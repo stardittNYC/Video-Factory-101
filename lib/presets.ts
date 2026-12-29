@@ -81,9 +81,9 @@ export function luxuryKpopPreset(): BuilderState {
     transitionCustom:
       "Cairan kaca meleleh, pecahan cermin berlian, cipratan merkuri cair, partikel cahaya meredup ke gelap, lalu pecahan cermin akhir",
     extraChipIds: ["plain-fabric", "safe-fingers", "consistent-face", "no-text"],
-    extraCustom: "Wajah dan rambut wajib konsisten di semua scene, tanpa teks, tanpa logo atau motif brand",
+    extraCustom: "",
     scenes,
-    activeSceneId: scenes[0].id,
+    activeSceneId: "",
     activeStep: "format",
     openSections: { ...DEFAULT_OPEN_SECTIONS },
     cameraDetailsOpen: false,
@@ -142,10 +142,9 @@ export function etherealLuxuryPreset(): BuilderState {
     transitionCustom:
       "Kain sutra putih tipis menyapu lensa ke biru es, lalu pusaran kristal es berkilau berubah menjadi cahaya tengah malam, ditutup dentuman bass ke layar hitam",
     extraChipIds: ["plain-fabric", "consistent-face", "no-text"],
-    extraCustom:
-      "Wajah dan rambut konsisten di semua scene, semua kain polos tanpa logo atau teks, fokus pada ekspresi wajah dan gerakan kain",
+    extraCustom: "Fokus pada ekspresi wajah dan gerakan kain",
     scenes,
-    activeSceneId: scenes[0].id,
+    activeSceneId: "",
     activeStep: "format",
     openSections: { ...DEFAULT_OPEN_SECTIONS },
     cameraDetailsOpen: false,
@@ -220,7 +219,7 @@ export function randomVibeState(): BuilderState {
     extraChipIds: ["plain-fabric", "safe-fingers", "consistent-face", "no-text"],
     extraCustom: "",
     scenes,
-    activeSceneId: scenes[0].id,
+    activeSceneId: "",
     activeStep: "format",
     openSections: { ...DEFAULT_OPEN_SECTIONS },
     cameraDetailsOpen: false,

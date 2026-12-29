@@ -9,6 +9,7 @@ export interface LivePreviewProps {
   formMarkdown: string;
   englishMarkdown: string;
   copied: boolean;
+  empty?: boolean;
   showCopy?: boolean;
   onTab: (tab: PreviewTab) => void;
   onCopy: () => void;
@@ -40,6 +41,7 @@ export function LivePreview({
   formMarkdown,
   englishMarkdown,
   copied,
+  empty = false,
   showCopy = true,
   onTab,
   onCopy,
@@ -49,7 +51,7 @@ export function LivePreview({
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const active = tab === "form" ? formMarkdown : englishMarkdown;
   const activeTabMeta = PREVIEW_TABS.find((item) => item.id === tab) ?? PREVIEW_TABS[0];
-  const lineCount = active ? active.split("\n").length : 0;
+  const lineCount = empty || !active ? 0 : active.split("\n").length;
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     let nextIndex: number | null = null;
@@ -106,7 +108,7 @@ export function LivePreview({
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#111] px-4 py-3 text-[0.68rem] font-semibold uppercase tracking-[0.08em]">
         <span className="min-w-0">Preview Markdown Live</span>
         <span className="shrink-0 font-mono text-[0.65rem] tabular-nums text-[#4a4a4a]">
-          {activeTabMeta.badge} {lineCount} baris
+          {empty ? activeTabMeta.badge : `${activeTabMeta.badge} ${lineCount} baris`}
         </span>
       </div>
 
@@ -115,13 +117,19 @@ export function LivePreview({
         aria-labelledby={`${baseId}-tab-${tab}`}
         className="flex min-h-0 min-w-0 flex-1 flex-col"
       >
-        <pre
-          tabIndex={0}
-          aria-label={activeTabMeta.fullLabel}
-          className="mono-block min-h-0 min-w-0 flex-1 overflow-auto p-4 [overflow-wrap:anywhere]"
-        >
-          {active}
-        </pre>
+        {empty ? (
+          <div className="flex min-h-0 min-w-0 flex-1 items-start p-4 text-sm leading-6 text-[var(--mute)]">
+            Pilih preset atau isi Format untuk mulai
+          </div>
+        ) : (
+          <pre
+            tabIndex={0}
+            aria-label={activeTabMeta.fullLabel}
+            className="mono-block min-h-0 min-w-0 flex-1 overflow-auto p-4 [overflow-wrap:anywhere]"
+          >
+            {active}
+          </pre>
+        )}
       </div>
 
       <div
@@ -132,8 +140,9 @@ export function LivePreview({
         {showCopy ? (
           <button
             type="button"
-            className="flex min-h-[56px] min-w-0 items-center justify-between gap-3 px-4 py-3.5 text-left [@media(hover:hover)]:hover:bg-[#f6f6f6]"
+            className="builder-copy flex min-h-[56px] min-w-0 items-center justify-between gap-3 px-4 py-3.5 text-left"
             onClick={onCopy}
+            disabled={empty}
           >
             <span className="min-w-0">
               <span className="block text-[0.68rem] font-semibold uppercase tracking-[0.08em]">
@@ -156,6 +165,7 @@ export function LivePreview({
             showCopy ? "border-l border-[#111]" : ""
           }`}
           onClick={onDownload}
+          disabled={empty}
         >
           <Download size={16} strokeWidth={1.75} aria-hidden="true" />
           Download .md

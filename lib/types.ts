@@ -123,6 +123,7 @@ export interface KnowledgeModule {
   posterAlt?: string;
   intro: string[];
   callout: string;
+  note?: string;
   sections: Array<{
     heading?: string;
     paragraphs?: string[];

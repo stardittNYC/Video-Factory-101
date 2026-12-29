@@ -26,9 +26,13 @@ export function KnowledgePageView() {
     ) => {
       const targetStep = applyKnowledgeToBuilder(target, applyId, keyword);
       notify(
-        targetStep === "scenes"
-          ? "Teknik masuk ke Scene aktif"
-          : "Teknik masuk ke Produksi",
+        target === "sfx"
+          ? "SFX masuk ke Musik custom"
+          : target === "pacing"
+            ? "Pacing masuk ke aksi scene aktif"
+            : targetStep === "scenes"
+              ? "Teknik masuk ke Scene aktif"
+              : "Teknik masuk ke Produksi",
       );
       router.push("/builder");
     },

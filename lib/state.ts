@@ -9,10 +9,10 @@ import type {
 export const STORAGE_KEY = "video-factory-101-builder";
 
 export const DEFAULT_OPEN_SECTIONS: SectionOpenState = {
-  format: true,
-  subject: true,
-  production: true,
-  scenes: true,
+  format: false,
+  subject: false,
+  production: false,
+  scenes: false,
 };
 
 const VALID_DURATIONS: readonly DurationLabel[] = [
@@ -62,7 +62,7 @@ export function createEmptyState(sceneCount = 3): BuilderState {
     extraChipIds: [],
     extraCustom: "",
     scenes,
-    activeSceneId: scenes[0]?.id ?? "",
+    activeSceneId: "",
     activeStep: "format",
     openSections: { ...DEFAULT_OPEN_SECTIONS },
     cameraDetailsOpen: false,
@@ -88,20 +88,57 @@ export function normalizeDuration(value: unknown): DurationLabel {
 }
 
 export function normalizeOpenSections(value: unknown): SectionOpenState {
-  const source =
-    value && typeof value === "object"
-      ? (value as Partial<SectionOpenState>)
-      : {};
+  if (!value || typeof value !== "object") {
+    return { ...DEFAULT_OPEN_SECTIONS };
+  }
+  const source = value as Partial<SectionOpenState>;
   return {
-    format: source.format !== false,
-    subject: source.subject !== false,
-    production: source.production !== false,
-    scenes: source.scenes !== false,
+    format: source.format === true,
+    subject: source.subject === true,
+    production: source.production === true,
+    scenes: source.scenes === true,
   };
 }
 
 function asString(value: unknown): string {
   return typeof value === "string" ? value : "";
+}
+
+function asOutputString(value: unknown): string {
+  return asString(value).replace(/\s*\n+\s*/g, " ");
+}
+
+export function hasUserInput(state: BuilderState): boolean {
+  if (state.duration !== "10 detik" || state.ratio !== "9:16") return true;
+  if (state.scenes.length !== 3) return true;
+  const fields = [
+    state.vibeId,
+    state.vibeCustom,
+    state.characterId,
+    state.characterCustom,
+    state.hairId,
+    state.hairCustom,
+    state.cameraId,
+    state.cameraCustom,
+    state.musicId,
+    state.musicCustom,
+    state.transitionId,
+    state.transitionCustom,
+    state.extraCustom,
+  ];
+  if (fields.some((value) => value.trim())) return true;
+  if (state.extraChipIds.length > 0) return true;
+  return state.scenes.some((scene) =>
+    [
+      scene.lookbookId,
+      scene.shotSizeId,
+      scene.angleLensId,
+      scene.movementId,
+      scene.lightingId,
+      scene.blockingId,
+      scene.detail,
+    ].some((value) => value.trim()),
+  );
 }
 
 function normalizeScene(value: unknown): SceneDraft | null {
@@ -116,7 +153,7 @@ function normalizeScene(value: unknown): SceneDraft | null {
     movementId: asString(scene.movementId),
     lightingId: asString(scene.lightingId),
     blockingId: asString(scene.blockingId),
-    detail: asString(scene.detail),
+    detail: asOutputString(scene.detail),
   };
 }
 
@@ -135,33 +172,37 @@ export function normalizeBuilderState(value: unknown): BuilderState {
   if (scenes.length === 0) return fallback;
 
   const activeSceneId =
-    parsed.activeSceneId === ""
-      ? ""
-      : scenes.some((scene) => scene.id === parsed.activeSceneId)
-        ? (parsed.activeSceneId as string)
-        : scenes[0].id;
+    typeof parsed.activeSceneId === "string" &&
+    (parsed.activeSceneId === "" ||
+      scenes.some((scene) => scene.id === parsed.activeSceneId))
+      ? parsed.activeSceneId
+      : "";
 
   const extraChipIds = Array.isArray(parsed.extraChipIds)
-    ? parsed.extraChipIds.filter((id): id is string => typeof id === "string")
+    ? [
+        ...new Set(
+          parsed.extraChipIds.filter((id): id is string => typeof id === "string"),
+        ),
+      ]
     : [];
 
   return {
     duration: normalizeDuration(parsed.duration),
     ratio: normalizeRatio(parsed.ratio),
     vibeId: asString(parsed.vibeId),
-    vibeCustom: asString(parsed.vibeCustom),
+    vibeCustom: asOutputString(parsed.vibeCustom),
     characterId: asString(parsed.characterId),
-    characterCustom: asString(parsed.characterCustom),
+    characterCustom: asOutputString(parsed.characterCustom),
     hairId: asString(parsed.hairId),
-    hairCustom: asString(parsed.hairCustom),
+    hairCustom: asOutputString(parsed.hairCustom),
     cameraId: asString(parsed.cameraId),
-    cameraCustom: asString(parsed.cameraCustom),
+    cameraCustom: asOutputString(parsed.cameraCustom),
     musicId: asString(parsed.musicId),
-    musicCustom: asString(parsed.musicCustom),
+    musicCustom: asOutputString(parsed.musicCustom),
     transitionId: asString(parsed.transitionId),
-    transitionCustom: asString(parsed.transitionCustom),
+    transitionCustom: asOutputString(parsed.transitionCustom),
     extraChipIds,
-    extraCustom: asString(parsed.extraCustom),
+    extraCustom: asOutputString(parsed.extraCustom),
     scenes,
     activeSceneId,
     activeStep:

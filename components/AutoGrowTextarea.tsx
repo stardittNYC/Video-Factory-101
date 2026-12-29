@@ -31,6 +31,7 @@ export function AutoGrowTextarea({
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     onKeyDown?.(event);
     if (event.key === "Enter" && !event.metaKey && !event.ctrlKey) {
+      event.preventDefault();
       event.stopPropagation();
     }
   }
@@ -42,7 +43,7 @@ export function AutoGrowTextarea({
       rows={1}
       value={value}
       onKeyDown={handleKeyDown}
-      className={`studio-textarea min-w-0 flex-1 resize-none overflow-hidden text-sm leading-6 ${className}`}
+      className={`studio-textarea w-full min-w-0 flex-1 resize-none overflow-hidden text-sm leading-6 ${className}`}
     />
   );
 }
