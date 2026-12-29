@@ -1,6 +1,6 @@
 # Video Factory 101
 
-AI Video Prompt Builder dan Filmmaking Knowledge 01 sampai 08 untuk studio Raditya.
+AI Video Prompt Builder dan Filmmaking Knowledge 01 sampai 08.
 
 ## Jalankan
 

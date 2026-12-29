@@ -5,7 +5,7 @@ export type DurationLabel =
   | "10 detik"
   | "15 detik";
 
-export type RatioLabel = "9:16" | "16:9" | "1:1" | "4:5";
+export type RatioLabel = "9:16" | "16:9";
 
 export type PreviewTab = "form" | "english";
 
@@ -59,6 +59,13 @@ export interface SceneDraft {
   detail: string;
 }
 
+export interface SectionOpenState {
+  format: boolean;
+  subject: boolean;
+  production: boolean;
+  scenes: boolean;
+}
+
 export interface BuilderState {
   duration: DurationLabel;
   ratio: RatioLabel;
@@ -79,6 +86,8 @@ export interface BuilderState {
   scenes: SceneDraft[];
   activeSceneId: string;
   activeStep: BuilderStepId;
+  openSections: SectionOpenState;
+  cameraDetailsOpen: boolean;
 }
 
 export interface GuardrailAdvice {

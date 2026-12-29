@@ -1,6 +1,8 @@
 "use client";
 
+import { X } from "lucide-react";
 import { useId } from "react";
+import { AutoGrowTextarea } from "@/components/AutoGrowTextarea";
 import { SearchSelect } from "@/components/SearchSelect";
 import type { KeywordOption } from "@/lib/types";
 
@@ -63,7 +65,7 @@ export function FieldCard({
             type="button"
             aria-label={`Clear ${label}`}
             onClick={handleClearAll}
-            className="-my-2 -mr-1.5 inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-[0.65rem] font-semibold uppercase tracking-[0.06em] underline underline-offset-4 [@media(hover:hover)]:hover:bg-[#111] [@media(hover:hover)]:hover:text-white [@media(hover:hover)]:hover:no-underline"
+            className="danger-text"
           >
             Clear
           </button>
@@ -87,10 +89,8 @@ export function FieldCard({
             Custom
           </label>
           <div className="flex items-stretch">
-            <input
+            <AutoGrowTextarea
               id={customInputId}
-              type="text"
-              className="studio-input min-w-0 flex-1 text-sm"
               placeholder={customPlaceholder}
               value={customValue}
               onChange={(event) => onChangeCustom(event.target.value)}
@@ -100,9 +100,9 @@ export function FieldCard({
                 type="button"
                 aria-label={`Hapus ${label} custom`}
                 onClick={() => onChangeCustom("")}
-                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border border-l-0 border-[#111] bg-white text-base leading-none [@media(hover:hover)]:hover:bg-[#111] [@media(hover:hover)]:hover:text-white"
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border border-l-0 border-[#111] bg-white text-[#111] [@media(hover:hover)]:hover:bg-[#111] [@media(hover:hover)]:hover:text-white"
               >
-                <span aria-hidden="true">×</span>
+                <X size={16} strokeWidth={1.75} aria-hidden="true" />
               </button>
             ) : null}
           </div>
