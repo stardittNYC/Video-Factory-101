@@ -80,6 +80,7 @@ export function luxuryKpopPreset(): BuilderState {
     extraCustom: "Wajah dan rambut wajib konsisten di semua scene, tanpa teks, tanpa logo atau motif brand",
     scenes,
     activeSceneId: scenes[0].id,
+    activeStep: "format",
   };
 }
 
@@ -139,6 +140,7 @@ export function etherealLuxuryPreset(): BuilderState {
       "Wajah dan rambut konsisten di semua scene, semua kain polos tanpa logo atau teks, fokus pada ekspresi wajah dan gerakan kain",
     scenes,
     activeSceneId: scenes[0].id,
+    activeStep: "format",
   };
 }
 
@@ -211,6 +213,7 @@ export function randomVibeState(): BuilderState {
     extraCustom: "",
     scenes,
     activeSceneId: scenes[0].id,
+    activeStep: "format",
   };
 }
 

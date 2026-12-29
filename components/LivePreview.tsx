@@ -1,8 +1,9 @@
 "use client";
 
+import { useId, useRef, type KeyboardEvent } from "react";
 import type { PreviewTab } from "@/lib/types";
 
-interface LivePreviewProps {
+export interface LivePreviewProps {
   tab: PreviewTab;
   formMarkdown: string;
   englishMarkdown: string;
@@ -11,6 +12,26 @@ interface LivePreviewProps {
   onCopy: () => void;
   onDownload: () => void;
 }
+
+const PREVIEW_TABS: ReadonlyArray<{
+  id: PreviewTab;
+  shortLabel: string;
+  fullLabel: string;
+  badge: string;
+}> = [
+  {
+    id: "form",
+    shortLabel: "Form ID",
+    fullLabel: "Form Bahasa Indonesia",
+    badge: "ID",
+  },
+  {
+    id: "english",
+    shortLabel: "Prompt EN",
+    fullLabel: "Prompt Inggris Siap Render",
+    badge: "EN",
+  },
+];
 
 export function LivePreview({
   tab,
@@ -21,57 +42,118 @@ export function LivePreview({
   onCopy,
   onDownload,
 }: LivePreviewProps) {
+  const baseId = useId();
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const active = tab === "form" ? formMarkdown : englishMarkdown;
+  const activeTabMeta = PREVIEW_TABS.find((item) => item.id === tab) ?? PREVIEW_TABS[0];
+  const lineCount = active ? active.split("\n").length : 0;
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      nextIndex = (index + 1) % PREVIEW_TABS.length;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      nextIndex = (index - 1 + PREVIEW_TABS.length) % PREVIEW_TABS.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = PREVIEW_TABS.length - 1;
+    }
+    if (nextIndex === null) return;
+    event.preventDefault();
+    onTab(PREVIEW_TABS[nextIndex].id);
+    tabRefs.current[nextIndex]?.focus();
+  }
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="cell-grid grid-cols-2">
-        <button
-          type="button"
-          className={`seg-btn ${tab === "form" ? "is-active" : ""}`}
-          onClick={() => onTab("form")}
-        >
-          Form Bahasa Indonesia
-        </button>
-        <button
-          type="button"
-          className={`seg-btn ${tab === "english" ? "is-active" : ""}`}
-          onClick={() => onTab("english")}
-        >
-          Prompt Inggris Siap Render
-        </button>
+    <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden bg-white">
+      <div
+        role="tablist"
+        aria-label="Format output prompt"
+        className="cell-grid shrink-0 grid-cols-2"
+      >
+        {PREVIEW_TABS.map((item, index) => {
+          const isActive = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              ref={(node) => {
+                tabRefs.current[index] = node;
+              }}
+              id={`${baseId}-tab-${item.id}`}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              aria-label={item.fullLabel}
+              tabIndex={isActive ? 0 : -1}
+              onClick={() => onTab(item.id)}
+              onKeyDown={(event) => handleTabKeyDown(event, index)}
+              className={`seg-btn relative min-w-0 ${
+                isActive
+                  ? "is-active after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:border-b-[3px] after:border-current"
+                  : ""
+              }`}
+            >
+              <span className="sm:hidden lg:inline xl:hidden">{item.shortLabel}</span>
+              <span className="hidden sm:inline lg:hidden xl:inline">{item.fullLabel}</span>
+            </button>
+          );
+        })}
       </div>
-      <div className="border-b border-[#111] px-4 py-3 text-[0.68rem] font-semibold uppercase tracking-[0.08em]">
-        Preview Markdown Live
+
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#111] px-4 py-3 text-[0.68rem] font-semibold uppercase tracking-[0.08em]">
+        <span className="min-w-0">Preview Markdown Live</span>
+        <span className="shrink-0 font-mono text-[0.65rem] tabular-nums text-[#4a4a4a]">
+          {activeTabMeta.badge} · {lineCount} baris
+        </span>
       </div>
-      <pre className="mono-block flex-1 overflow-auto p-4">{active}</pre>
-      <div className="grid grid-cols-[1fr_auto] border-t border-[#111]">
+
+      <div
+        role="tabpanel"
+        aria-labelledby={`${baseId}-tab-${tab}`}
+        className="flex min-h-0 min-w-0 flex-1 flex-col"
+      >
+        <pre
+          tabIndex={0}
+          aria-label={activeTabMeta.fullLabel}
+          className="mono-block min-h-0 min-w-0 flex-1 overflow-auto p-4 [overflow-wrap:anywhere]"
+        >
+          {active}
+        </pre>
+      </div>
+
+      <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] border-t border-[#111] bg-white">
         <button
           type="button"
-          className="flex items-center justify-between gap-3 px-4 py-4 text-left"
+          className="flex min-h-[56px] min-w-0 items-center justify-between gap-3 px-4 py-3.5 text-left [@media(hover:hover)]:hover:bg-[#f6f6f6]"
           onClick={onCopy}
         >
-          <span>
+          <span className="min-w-0">
             <span className="block text-[0.68rem] font-semibold uppercase tracking-[0.08em]">
               Generate
             </span>
-            <span className="text-xl font-bold uppercase tracking-tight">
+            <span className="block text-lg font-bold uppercase tracking-tight xl:text-xl">
               {copied ? "Tersalin ✓" : "Generate & Copy"}
             </span>
           </span>
-          <span className={`circle-btn ${copied ? "is-active" : ""}`}>→</span>
+          <span
+            aria-hidden="true"
+            className={`circle-btn ${copied ? "is-active" : ""}`}
+          >
+            {copied ? "✓" : "→"}
+          </span>
         </button>
         <button
           type="button"
-          className="border-l border-[#111] px-4 text-xs font-semibold uppercase tracking-[0.08em]"
+          className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap border-l border-[#111] bg-white px-4 text-xs font-semibold uppercase tracking-[0.08em] [@media(hover:hover)]:hover:bg-[#111] [@media(hover:hover)]:hover:text-white"
           onClick={onDownload}
         >
           Download .md
         </button>
       </div>
-      <div className="border-t border-[#111] px-4 py-3 text-xs leading-5 text-[#333]">
-        Tekan Enter untuk menyalin tab aktif, kecuali saat mengetik di kolom catatan
-        multiline.
+
+      <div className="shrink-0 border-t border-[#111] px-4 py-3 text-xs leading-5 text-[#333]">
+        Tekan Cmd/Ctrl + Enter untuk menyalin tab aktif.
       </div>
     </div>
   );

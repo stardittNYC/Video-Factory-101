@@ -40,7 +40,12 @@ export function createEmptyState(sceneCount = 3): BuilderState {
     extraCustom: "",
     scenes,
     activeSceneId: scenes[0]?.id ?? "",
+    activeStep: "format",
   };
+}
+
+export function clearSceneFields(scene: SceneDraft): SceneDraft {
+  return { ...emptyScene(), id: scene.id };
 }
 
 export function cloneScene(scene: SceneDraft): SceneDraft {

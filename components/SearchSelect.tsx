@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { KeywordOption } from "@/lib/types";
 
-interface SearchSelectProps {
+export interface SearchSelectProps {
   label: string;
   value: string;
   options: KeywordOption[];
   placeholder?: string;
   preview?: string;
+  clearable?: boolean;
   onChange: (id: string) => void;
 }
 
@@ -18,12 +19,19 @@ export function SearchSelect({
   options,
   placeholder = "Pilih opsi",
   preview,
+  clearable = true,
   onChange,
 }: SearchSelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const labelId = useId();
+  const valueId = useId();
+  const listboxId = useId();
   const selected = options.find((item) => item.id === value);
+  const showClear = clearable !== false && Boolean(value);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -49,71 +57,149 @@ export function SearchSelect({
   }, [filtered]);
 
   useEffect(() => {
-    function onPointer(event: MouseEvent) {
+    function onPointer(event: PointerEvent) {
       if (!rootRef.current?.contains(event.target as Node)) {
         setOpen(false);
       }
     }
-    document.addEventListener("mousedown", onPointer);
-    return () => document.removeEventListener("mousedown", onPointer);
+    document.addEventListener("pointerdown", onPointer);
+    return () => document.removeEventListener("pointerdown", onPointer);
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    // Focus search input only for fine pointers so touch devices like iPad
+    // don't immediately open the virtual keyboard on tap.
+    if (window.matchMedia?.("(pointer: fine)").matches) {
+      searchInputRef.current?.focus();
+    }
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
+  function handleClear() {
+    onChange("");
+    setOpen(false);
+    setQuery("");
+  }
 
   return (
     <div ref={rootRef} className="relative">
-      <div className="mb-1 text-[0.68rem] font-semibold uppercase tracking-[0.08em]">
+      <div
+        id={labelId}
+        className="mb-1 text-[0.68rem] font-semibold uppercase tracking-[0.08em]"
+      >
         {label}
       </div>
-      <button
-        type="button"
-        className="studio-input flex items-center justify-between gap-3 text-left"
-        onClick={() => setOpen((current) => !current)}
-      >
-        <span className={selected ? "" : "text-[#666]"}>
-          {selected?.label ?? placeholder}
-        </span>
-        <span aria-hidden>▾</span>
-      </button>
+      <div className="flex items-stretch">
+        <button
+          ref={triggerRef}
+          type="button"
+          aria-labelledby={`${labelId} ${valueId}`}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-controls={open ? listboxId : undefined}
+          className="studio-input flex min-h-[44px] min-w-0 flex-1 items-center justify-between gap-3 text-left"
+          onClick={() => setOpen((current) => !current)}
+        >
+          <span
+            id={valueId}
+            className={
+              selected ? "min-w-0 break-words" : "min-w-0 break-words text-[#666]"
+            }
+          >
+            {selected?.label ?? placeholder}
+          </span>
+          <span className="shrink-0" aria-hidden="true">
+            ▾
+          </span>
+        </button>
+        {showClear ? (
+          <button
+            type="button"
+            aria-label={`Hapus ${label}`}
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border border-l-0 border-[#111] bg-white text-base leading-none [@media(hover:hover)]:hover:bg-[#111] [@media(hover:hover)]:hover:text-white"
+            onClick={handleClear}
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+        ) : null}
+      </div>
       {preview ? (
         <p className="mt-2 text-sm leading-6 text-[#333]">{preview}</p>
       ) : null}
       {open ? (
-        <div className="absolute z-30 mt-0 max-h-72 w-full overflow-auto border border-[#111] bg-white">
+        <div className="absolute left-0 right-0 z-30 mt-0 max-h-[min(18rem,45dvh)] w-full overflow-y-auto overscroll-contain border border-[#111] bg-white shadow-[4px_4px_0_#111]">
           <input
-            className="studio-input border-0 border-b border-[#111]"
+            ref={searchInputRef}
+            type="text"
+            aria-label={`Cari ${label}`}
+            className="sticky top-0 z-10 min-h-[44px] w-full rounded-none border-0 border-b border-[#111] bg-white px-3 py-2.5 text-sm outline-none placeholder:text-[#4a4a4a] focus:bg-[#f6f6f6] focus-visible:-outline-offset-2"
             value={query}
             placeholder="Cari"
             onChange={(event) => setQuery(event.target.value)}
-            autoFocus
           />
+          {showClear ? (
+            <button
+              type="button"
+              className="flex min-h-[44px] w-full items-center justify-between border-b border-[#111] bg-white px-3 py-2 text-left text-sm font-medium [@media(hover:hover)]:hover:bg-[#111] [@media(hover:hover)]:hover:text-white"
+              onClick={handleClear}
+            >
+              <span>Kosongkan pilihan</span>
+              <span aria-hidden="true">×</span>
+            </button>
+          ) : null}
           {groups.length === 0 ? (
-            <div className="px-3 py-3 text-sm">Tidak ada hasil.</div>
+            <div id={listboxId} role="status" className="px-3 py-3 text-sm">
+              Tidak ada hasil.
+            </div>
           ) : (
-            groups.map(([group, items]) => (
-              <div key={group}>
-                <div className="border-b border-[#111] bg-[#f4f4f4] px-3 py-2 text-[0.65rem] font-semibold uppercase tracking-[0.08em]">
-                  {group}
-                </div>
-                {items.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`block w-full border-b border-[#111] px-3 py-2 text-left text-sm hover:bg-[#111] hover:text-white ${
-                      item.id === value ? "bg-[#111] text-white" : ""
-                    }`}
-                    onClick={() => {
-                      onChange(item.id);
-                      setOpen(false);
-                      setQuery("");
-                    }}
-                  >
-                    <div className="font-medium">{item.label}</div>
-                    {item.detail ? (
-                      <div className="mt-1 text-xs opacity-80">{item.detail}</div>
-                    ) : null}
-                  </button>
-                ))}
-              </div>
-            ))
+            <div id={listboxId} role="listbox" aria-labelledby={labelId}>
+              {groups.map(([group, items], groupIndex) => {
+                const groupId = `${listboxId}-group-${groupIndex}`;
+                return (
+                  <div key={group} role="group" aria-labelledby={groupId}>
+                    <div
+                      id={groupId}
+                      className="border-b border-[#111] bg-[#f4f4f4] px-3 py-2 text-[0.65rem] font-semibold uppercase tracking-[0.08em]"
+                    >
+                      {group}
+                    </div>
+                    {items.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="option"
+                        aria-selected={item.id === value}
+                        className={`block min-h-[44px] w-full border-b border-[#111] px-3 py-2 text-left text-sm [@media(hover:hover)]:hover:bg-[#111] [@media(hover:hover)]:hover:text-white ${
+                          item.id === value ? "bg-[#111] text-white" : ""
+                        }`}
+                        onClick={() => {
+                          onChange(item.id);
+                          setOpen(false);
+                          setQuery("");
+                        }}
+                      >
+                        <div className="font-medium">{item.label}</div>
+                        {item.detail ? (
+                          <div className="mt-1 text-xs opacity-80">
+                            {item.detail}
+                          </div>
+                        ) : null}
+                      </button>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
           )}
         </div>
       ) : null}

@@ -9,6 +9,8 @@ export type RatioLabel = "9:16" | "16:9" | "1:1" | "4:5";
 
 export type PreviewTab = "form" | "english";
 
+export type BuilderStepId = "format" | "subject" | "production" | "scenes";
+
 export type KnowledgeApplyTarget =
   | "shotSize"
   | "angleLens"
@@ -76,6 +78,7 @@ export interface BuilderState {
   extraCustom: string;
   scenes: SceneDraft[];
   activeSceneId: string;
+  activeStep: BuilderStepId;
 }
 
 export interface GuardrailAdvice {
