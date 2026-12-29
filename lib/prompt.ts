@@ -84,10 +84,8 @@ export function compileIndonesianForm(state: BuilderState) {
 }
 
 function ratioPhrase(ratio: BuilderState["ratio"]) {
-  if (ratio === "9:16") return "vertical 9:16 frame";
   if (ratio === "16:9") return "widescreen 16:9 frame";
-  if (ratio === "1:1") return "square 1:1 frame";
-  return "portrait 4:5 frame";
+  return "vertical 9:16 frame";
 }
 
 function sceneWindow(index: number, count: number, seconds: number) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, Copy, Download } from "lucide-react";
 import { useId, useRef, type KeyboardEvent } from "react";
 import type { PreviewTab } from "@/lib/types";
 
@@ -8,6 +9,7 @@ export interface LivePreviewProps {
   formMarkdown: string;
   englishMarkdown: string;
   copied: boolean;
+  showCopy?: boolean;
   onTab: (tab: PreviewTab) => void;
   onCopy: () => void;
   onDownload: () => void;
@@ -22,13 +24,13 @@ const PREVIEW_TABS: ReadonlyArray<{
   {
     id: "form",
     shortLabel: "Form ID",
-    fullLabel: "Form Bahasa Indonesia",
+    fullLabel: "Form ID",
     badge: "ID",
   },
   {
     id: "english",
     shortLabel: "Prompt EN",
-    fullLabel: "Prompt Inggris Siap Render",
+    fullLabel: "Prompt EN",
     badge: "EN",
   },
 ];
@@ -38,6 +40,7 @@ export function LivePreview({
   formMarkdown,
   englishMarkdown,
   copied,
+  showCopy = true,
   onTab,
   onCopy,
   onDownload,
@@ -94,8 +97,7 @@ export function LivePreview({
                   : ""
               }`}
             >
-              <span className="sm:hidden lg:inline xl:hidden">{item.shortLabel}</span>
-              <span className="hidden sm:inline lg:hidden xl:inline">{item.fullLabel}</span>
+              {item.shortLabel}
             </button>
           );
         })}
@@ -104,7 +106,7 @@ export function LivePreview({
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#111] px-4 py-3 text-[0.68rem] font-semibold uppercase tracking-[0.08em]">
         <span className="min-w-0">Preview Markdown Live</span>
         <span className="shrink-0 font-mono text-[0.65rem] tabular-nums text-[#4a4a4a]">
-          {activeTabMeta.badge} · {lineCount} baris
+          {activeTabMeta.badge} {lineCount} baris
         </span>
       </div>
 
@@ -122,38 +124,46 @@ export function LivePreview({
         </pre>
       </div>
 
-      <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] border-t border-[#111] bg-white">
-        <button
-          type="button"
-          className="flex min-h-[56px] min-w-0 items-center justify-between gap-3 px-4 py-3.5 text-left [@media(hover:hover)]:hover:bg-[#f6f6f6]"
-          onClick={onCopy}
-        >
-          <span className="min-w-0">
-            <span className="block text-[0.68rem] font-semibold uppercase tracking-[0.08em]">
-              Generate
-            </span>
-            <span className="block text-lg font-bold uppercase tracking-tight xl:text-xl">
-              {copied ? "Tersalin ✓" : "Generate & Copy"}
-            </span>
-          </span>
-          <span
-            aria-hidden="true"
-            className={`circle-btn ${copied ? "is-active" : ""}`}
+      <div
+        className={`grid shrink-0 border-t border-[#111] bg-white ${
+          showCopy ? "grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-1"
+        }`}
+      >
+        {showCopy ? (
+          <button
+            type="button"
+            className="flex min-h-[56px] min-w-0 items-center justify-between gap-3 px-4 py-3.5 text-left [@media(hover:hover)]:hover:bg-[#f6f6f6]"
+            onClick={onCopy}
           >
-            {copied ? "✓" : "→"}
-          </span>
-        </button>
+            <span className="min-w-0">
+              <span className="block text-[0.68rem] font-semibold uppercase tracking-[0.08em]">
+                Salin tab aktif
+              </span>
+              <span className="mt-0.5 inline-flex items-center gap-2 text-lg font-bold uppercase tracking-tight">
+                {copied ? (
+                  <Check size={18} strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  <Copy size={18} strokeWidth={1.75} aria-hidden="true" />
+                )}
+                {copied ? "Tersalin" : "Copy"}
+              </span>
+            </span>
+          </button>
+        ) : null}
         <button
           type="button"
-          className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap border-l border-[#111] bg-white px-4 text-xs font-semibold uppercase tracking-[0.08em] [@media(hover:hover)]:hover:bg-[#111] [@media(hover:hover)]:hover:text-white"
+          className={`inline-flex min-h-[56px] items-center justify-center gap-2 whitespace-nowrap bg-white px-4 text-xs font-semibold uppercase tracking-[0.08em] [@media(hover:hover)]:hover:bg-[#111] [@media(hover:hover)]:hover:text-white ${
+            showCopy ? "border-l border-[#111]" : ""
+          }`}
           onClick={onDownload}
         >
+          <Download size={16} strokeWidth={1.75} aria-hidden="true" />
           Download .md
         </button>
       </div>
 
       <div className="shrink-0 border-t border-[#111] px-4 py-3 text-xs leading-5 text-[#333]">
-        Tekan Cmd/Ctrl + Enter untuk menyalin tab aktif.
+        Tekan Cmd atau Ctrl plus Enter untuk menyalin tab aktif.
       </div>
     </div>
   );

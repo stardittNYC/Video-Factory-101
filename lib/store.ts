@@ -2,12 +2,15 @@ import {
   clearSceneFields,
   cloneScene,
   createEmptyState,
+  DEFAULT_OPEN_SECTIONS,
+  normalizeBuilderState,
   STORAGE_KEY,
 } from "./state";
 import type {
   BuilderState,
   BuilderStepId,
   KnowledgeApplyTarget,
+  SectionOpenState,
 } from "./types";
 
 export type ClearableGlobalField =
@@ -19,24 +22,19 @@ export type ClearableGlobalField =
   | "transition"
   | "extra";
 
-const VALID_STEPS: readonly BuilderStepId[] = [
-  "format",
-  "subject",
-  "production",
-  "scenes",
-];
-
 const listeners = new Set<() => void>();
 const SERVER_STATE = createEmptyState(3);
 
 let clientState: BuilderState | null = null;
 let lastResetSnapshot: BuilderState | null = null;
 
-function isBuilderStepId(value: unknown): value is BuilderStepId {
-  return (
-    typeof value === "string" &&
-    VALID_STEPS.includes(value as BuilderStepId)
-  );
+function persist(state: BuilderState) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage write errors so in-memory updates remain usable.
+  }
 }
 
 function readStoredState(): BuilderState {
@@ -44,22 +42,10 @@ function readStoredState(): BuilderState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return createEmptyState(3);
-    const parsed = JSON.parse(raw) as Partial<BuilderState> | null;
-    if (parsed && Array.isArray(parsed.scenes) && parsed.scenes.length > 0) {
-      const activeStep: BuilderStepId = isBuilderStepId(parsed.activeStep)
-        ? parsed.activeStep
-        : "format";
-      const activeSceneId = parsed.scenes.some(
-        (scene) => scene?.id === parsed.activeSceneId,
-      )
-        ? (parsed.activeSceneId as string)
-        : parsed.scenes[0].id;
-      return {
-        ...(parsed as BuilderState),
-        activeStep,
-        activeSceneId,
-      };
-    }
+    const parsed = JSON.parse(raw) as unknown;
+    const next = normalizeBuilderState(parsed);
+    persist(next);
+    return next;
   } catch {
     // Fall back to a clean studio state.
   }
@@ -90,21 +76,39 @@ export function setBuilderState(
 ) {
   const current = getBuilderSnapshot();
   const resolved = typeof next === "function" ? next(current) : next;
-  if (resolved === current) return;
-  clientState = resolved;
-  if (typeof window !== "undefined") {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(clientState));
-    } catch {
-      // Ignore storage write errors so in-memory updates remain usable.
-    }
-  }
+  const normalized = normalizeBuilderState(resolved);
+  if (normalized === current) return;
+  clientState = normalized;
+  persist(clientState);
   emit();
 }
 
 export function setBuilderStep(step: BuilderStepId): void {
+  setBuilderState((current) => ({
+    ...current,
+    activeStep: step,
+    openSections: { ...current.openSections, [step]: true },
+  }));
+}
+
+export function setSectionOpen(
+  section: BuilderStepId,
+  open: boolean,
+): void {
+  setBuilderState((current) => {
+    if (current.openSections[section] === open) return current;
+    return {
+      ...current,
+      openSections: { ...current.openSections, [section]: open },
+    };
+  });
+}
+
+export function setCameraDetailsOpen(open: boolean): void {
   setBuilderState((current) =>
-    current.activeStep === step ? current : { ...current, activeStep: step },
+    current.cameraDetailsOpen === open
+      ? current
+      : { ...current, cameraDetailsOpen: open },
   );
 }
 
@@ -160,7 +164,7 @@ export function clearBuilderStep(step: BuilderStepId): void {
         return {
           ...current,
           scenes: current.scenes.map((scene) =>
-            scene.id === current.activeSceneId
+            scene.id === (current.activeSceneId || current.scenes[0]?.id)
               ? clearSceneFields(scene)
               : scene,
           ),
@@ -183,7 +187,10 @@ export function clearSceneById(id: string): void {
 
 export function resetBuilderAll(): void {
   lastResetSnapshot = getBuilderSnapshot();
-  setBuilderState(createEmptyState(3));
+  setBuilderState({
+    ...createEmptyState(3),
+    openSections: { ...DEFAULT_OPEN_SECTIONS },
+  });
 }
 
 export function undoBuilderReset(): boolean {
@@ -206,6 +213,7 @@ export function addBuilderScene(): void {
       ...current,
       scenes: [...current.scenes, scene],
       activeSceneId: scene.id,
+      openSections: { ...current.openSections, scenes: true },
     };
   });
 }
@@ -236,7 +244,12 @@ export function duplicateBuilderScene(id: string): void {
     const copy = cloneScene(current.scenes[index]);
     const scenes = [...current.scenes];
     scenes.splice(index + 1, 0, copy);
-    return { ...current, scenes, activeSceneId: copy.id };
+    return {
+      ...current,
+      scenes,
+      activeSceneId: copy.id,
+      openSections: { ...current.openSections, scenes: true },
+    };
   });
 }
 
@@ -256,8 +269,12 @@ export function applyLookbookToActiveScene(lookbookId: string): void {
   setBuilderState((current) => ({
     ...current,
     activeStep: "scenes",
+    openSections: { ...current.openSections, scenes: true },
+    activeSceneId: current.activeSceneId || current.scenes[0]?.id || "",
     scenes: current.scenes.map((scene) =>
-      scene.id === current.activeSceneId ? { ...scene, lookbookId } : scene,
+      scene.id === (current.activeSceneId || current.scenes[0]?.id)
+        ? { ...scene, lookbookId }
+        : scene,
     ),
   }));
 }
@@ -276,6 +293,11 @@ export function applyKnowledgeToBuilder(
   const targetStep: BuilderStepId = isSceneTarget ? "scenes" : "production";
 
   setBuilderState((current) => {
+    const openSections: SectionOpenState = {
+      ...current.openSections,
+      [targetStep]: true,
+    };
+
     if (isSceneTarget) {
       const field =
         target === "shotSize"
@@ -290,26 +312,44 @@ export function applyKnowledgeToBuilder(
       return {
         ...current,
         activeStep: targetStep,
+        openSections,
+        cameraDetailsOpen: true,
         scenes: current.scenes.map((scene) =>
-          scene.id === current.activeSceneId && applyId
+          scene.id === (current.activeSceneId || current.scenes[0]?.id) &&
+          applyId
             ? { ...scene, [field]: applyId }
             : scene,
         ),
       };
     }
     if (target === "transition" && applyId) {
-      return { ...current, activeStep: targetStep, transitionId: applyId };
+      return {
+        ...current,
+        activeStep: targetStep,
+        openSections,
+        transitionId: applyId,
+      };
     }
     if (target === "music" && applyId) {
-      return { ...current, activeStep: targetStep, musicId: applyId };
+      return { ...current, activeStep: targetStep, openSections, musicId: applyId };
     }
     if (target === "camera" && applyId) {
-      return { ...current, activeStep: targetStep, cameraId: applyId };
+      return {
+        ...current,
+        activeStep: targetStep,
+        openSections,
+        cameraId: applyId,
+      };
     }
     const extra = current.extraCustom.includes(keyword)
       ? current.extraCustom
       : [current.extraCustom, keyword].filter(Boolean).join(". ");
-    return { ...current, activeStep: targetStep, extraCustom: extra };
+    return {
+      ...current,
+      activeStep: targetStep,
+      openSections,
+      extraCustom: extra,
+    };
   });
 
   return targetStep;

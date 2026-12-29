@@ -138,9 +138,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 border border-[#111] bg-[#111] px-4 py-3 text-sm text-white lg:bottom-5"
+          className="pointer-events-none fixed top-1.5 right-3 z-[80] flex max-w-[min(22rem,calc(100vw-1.5rem))] items-center gap-3 border border-[#111] bg-[#111] px-3 py-2 text-sm text-white"
         >
-          <span>{toast.message}</span>
+          <span className="pointer-events-auto">{toast.message}</span>
           {toast.action ? (
             <button
               type="button"
@@ -149,7 +149,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
                 dismissToast();
                 action?.onClick();
               }}
-              className="shrink-0 whitespace-nowrap border border-white bg-white px-3 py-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.06em] text-[#111] hover:bg-[#e5e5e5]"
+              className="pointer-events-auto shrink-0 whitespace-nowrap border border-white bg-white px-3 py-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.06em] text-[#111] hover:bg-[#e5e5e5]"
             >
               {toast.action.label}
             </button>

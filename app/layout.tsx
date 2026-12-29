@@ -16,7 +16,7 @@ const jetbrains = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "Video Factory 101",
   description:
-    "AI Video Prompt Builder dan Filmmaking Knowledge 01 sampai 08 untuk studio Raditya.",
+    "AI Video Prompt Builder dan Filmmaking Knowledge 01 sampai 08.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -1,5 +1,9 @@
 import { ALL_LOOKBOOKS, LOOKBOOK_CATEGORIES } from "./lookbooks";
-import { createSceneId, emptyScene } from "./state";
+import {
+  createSceneId,
+  DEFAULT_OPEN_SECTIONS,
+  emptyScene,
+} from "./state";
 import type { BuilderState, SceneDraft } from "./types";
 
 function scene(partial: Partial<SceneDraft>): SceneDraft {
@@ -81,6 +85,8 @@ export function luxuryKpopPreset(): BuilderState {
     scenes,
     activeSceneId: scenes[0].id,
     activeStep: "format",
+    openSections: { ...DEFAULT_OPEN_SECTIONS },
+    cameraDetailsOpen: false,
   };
 }
 
@@ -141,6 +147,8 @@ export function etherealLuxuryPreset(): BuilderState {
     scenes,
     activeSceneId: scenes[0].id,
     activeStep: "format",
+    openSections: { ...DEFAULT_OPEN_SECTIONS },
+    cameraDetailsOpen: false,
   };
 }
 
@@ -214,6 +222,8 @@ export function randomVibeState(): BuilderState {
     scenes,
     activeSceneId: scenes[0].id,
     activeStep: "format",
+    openSections: { ...DEFAULT_OPEN_SECTIONS },
+    cameraDetailsOpen: false,
   };
 }
 

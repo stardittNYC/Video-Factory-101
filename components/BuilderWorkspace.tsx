@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronUp, RotateCcw } from "lucide-react";
 import {
   useEffect,
   useMemo,
@@ -33,19 +34,13 @@ import {
   removeBuilderScene,
   resetBuilderAll,
   setBuilderState,
-  setBuilderStep,
+  setCameraDetailsOpen,
+  setSectionOpen,
   subscribeBuilder,
   undoBuilderReset,
   type ClearableGlobalField,
 } from "@/lib/store";
 import type { BuilderStepId, PreviewTab } from "@/lib/types";
-
-const STEP_INDEX: Record<BuilderStepId, number> = {
-  format: 1,
-  subject: 2,
-  production: 3,
-  scenes: 4,
-};
 
 const FIELD_CLEAR_MESSAGES: Record<ClearableGlobalField, string> = {
   vibe: "Vibe dibersihkan",
@@ -73,18 +68,19 @@ export function BuilderWorkspace() {
   const { notify, copyText } = useStudio();
 
   const [tab, setTab] = useState<PreviewTab>("form");
-  const [mobilePane, setMobilePane] = useState<"editor" | "preview">("editor");
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [resetArmed, setResetArmed] = useState(false);
 
   const copiedTimerRef = useRef<number | null>(null);
   const resetTimerRef = useRef<number | null>(null);
   const copyActiveRef = useRef<() => Promise<void>>(async () => {});
+  const dragStartY = useRef<number | null>(null);
+  const sheetDraggedRef = useRef(false);
 
   const formMarkdown = useMemo(() => compileIndonesianForm(state), [state]);
   const englishMarkdown = useMemo(() => compileEnglishPrompt(state), [state]);
   const activeMarkdown = tab === "form" ? formMarkdown : englishMarkdown;
-  const activeStepNumber = STEP_INDEX[state.activeStep] ?? 1;
 
   useEffect(() => {
     return () => {
@@ -116,10 +112,17 @@ export function BuilderWorkspace() {
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
-        event.preventDefault();
-        void copyActiveRef.current();
+      if (!(event.metaKey || event.ctrlKey) || event.key !== "Enter") return;
+      const target = event.target;
+      if (
+        target instanceof HTMLTextAreaElement &&
+        !event.metaKey &&
+        !event.ctrlKey
+      ) {
+        return;
       }
+      event.preventDefault();
+      void copyActiveRef.current();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -183,113 +186,85 @@ export function BuilderWorkspace() {
     notify("Scene dibersihkan");
   }
 
-  function switchMobilePane(nextPane: "editor" | "preview") {
-    setMobilePane(nextPane);
-    if (typeof window !== "undefined") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+  function onSheetPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
+    dragStartY.current = event.clientY;
+    sheetDraggedRef.current = false;
+  }
+
+  function onSheetPointerUp(event: React.PointerEvent<HTMLButtonElement>) {
+    if (dragStartY.current === null) return;
+    const delta = event.clientY - dragStartY.current;
+    dragStartY.current = null;
+    if (delta < -28) {
+      sheetDraggedRef.current = true;
+      setSheetOpen(true);
+      return;
+    }
+    if (delta > 28) {
+      sheetDraggedRef.current = true;
+      setSheetOpen(false);
     }
   }
 
+  function onSheetClick() {
+    if (sheetDraggedRef.current) {
+      sheetDraggedRef.current = false;
+      return;
+    }
+    setSheetOpen((open) => !open);
+  }
+
   return (
-    <section
-      id="builder"
-      className="min-w-0 bg-white pb-[calc(6rem+env(safe-area-inset-bottom,0px))] lg:pb-0"
-    >
-      <div className="border-b border-[#111] bg-white px-4 py-3 sm:py-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-[#4a4a4a]">
-              01 · AI Video Prompt Builder
-            </div>
-            <h1 className="mt-0.5 text-xl font-bold uppercase leading-tight tracking-tight text-balance sm:text-2xl">
-              Susun prompt siap render
-            </h1>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-stretch font-mono text-[0.68rem] font-semibold uppercase tracking-[0.04em] tabular-nums">
-              <span className="border border-[#111] bg-white px-2.5 py-2">
-                {durationSeconds(state.duration)}s
-              </span>
-              <span className="border border-l-0 border-[#111] bg-white px-2.5 py-2">
-                {state.ratio}
-              </span>
-              <span className="border border-l-0 border-[#111] bg-white px-2.5 py-2">
-                {state.scenes.length} scene
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleResetClick}
-              aria-live="polite"
-              className={`inline-flex min-h-[44px] items-center justify-center whitespace-nowrap border border-[#111] px-3 text-[0.68rem] font-semibold uppercase tracking-[0.06em] ${
-                resetArmed
-                  ? "bg-[#111] text-white"
-                  : "bg-white text-[#111] [@media(hover:hover)]:hover:bg-[#111] [@media(hover:hover)]:hover:text-white"
-              }`}
-            >
-              {resetArmed ? "Yakin Reset Semua?" : "Reset Semua"}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div
-        role="group"
-        aria-label="Tampilan workspace"
-        className="sticky top-[var(--header-h)] z-30 grid h-[48px] grid-cols-2 border-b border-[#111] bg-white lg:hidden"
-      >
-        <button
-          type="button"
-          aria-pressed={mobilePane === "editor"}
-          onClick={() => switchMobilePane("editor")}
-          className={`relative flex min-h-[44px] items-center justify-center gap-2 border-r border-[#111] px-3 text-xs font-bold uppercase tracking-[0.06em] ${
-            mobilePane === "editor"
-              ? "bg-[#111] text-white after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:border-b-[3px] after:border-current"
-              : "bg-white text-[#111]"
-          }`}
-        >
-          <span>Editor</span>
-          <span className="font-mono text-[0.62rem] font-medium tabular-nums opacity-85">
-            Step {activeStepNumber}/4
-          </span>
-        </button>
-
-        <button
-          type="button"
-          aria-pressed={mobilePane === "preview"}
-          onClick={() => switchMobilePane("preview")}
-          className={`relative flex min-h-[44px] items-center justify-center gap-2 px-3 text-xs font-bold uppercase tracking-[0.06em] ${
-            mobilePane === "preview"
-              ? "bg-[#111] text-white after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:border-b-[3px] after:border-current"
-              : "bg-white text-[#111]"
-          }`}
-        >
-          <span>Live Preview</span>
-          <span className="border border-current px-1 py-0.5 font-mono text-[0.6rem] leading-none">
-            {tab === "form" ? "ID" : "EN"}
-          </span>
-        </button>
-      </div>
-
+    <section id="builder" className="min-w-0 bg-white">
       <div className="grid min-w-0 lg:min-h-[calc(100dvh-var(--header-h))] lg:grid-cols-[minmax(0,1.08fr)_minmax(340px,0.92fr)]">
-        <div
-          className={`${
-            mobilePane === "editor" ? "flex" : "hidden"
-          } min-w-0 flex-col border-b border-[#111] lg:flex lg:border-b-0 lg:border-r`}
-        >
+        <div className="min-w-0 border-b border-[#111] lg:border-b-0 lg:border-r">
+          <div className="border-b border-[#111] bg-white px-4 py-3 sm:py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-[#4a4a4a]">
+                  01 AI Video Prompt Builder
+                </div>
+                <h1 className="mt-0.5 text-xl font-bold uppercase leading-tight tracking-tight text-balance sm:text-2xl">
+                  Susun prompt siap render
+                </h1>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-stretch font-mono text-[0.68rem] font-semibold uppercase tracking-[0.04em] tabular-nums">
+                  <span className="border border-[#111] bg-white px-2.5 py-2">
+                    {durationSeconds(state.duration)}s
+                  </span>
+                  <span className="border border-l-0 border-[#111] bg-white px-2.5 py-2">
+                    {state.ratio}
+                  </span>
+                  <span className="border border-l-0 border-[#111] bg-white px-2.5 py-2">
+                    {state.scenes.length} scene
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleResetClick}
+                  aria-live="polite"
+                  className={`danger-btn ${resetArmed ? "is-armed" : ""}`}
+                >
+                  <RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" />
+                  {resetArmed ? "Yakin Reset Semua?" : "Reset Semua"}
+                </button>
+              </div>
+            </div>
+          </div>
           <PromptBuilder
             state={state}
             onChange={setBuilderState}
-            onStepChange={setBuilderStep}
             onClearField={handleClearField}
             onClearStep={handleClearStep}
             onClearScene={handleClearScene}
-            onOpenPreview={() => switchMobilePane("preview")}
+            onToggleSection={setSectionOpen}
+            onToggleCameraDetails={setCameraDetailsOpen}
             onLoadLuxury={() => {
               setBuilderState(luxuryKpopPreset());
-              notify("Preset Luxury K-Pop dimuat");
+              notify("Preset Luxury K Pop dimuat");
             }}
             onLoadEthereal={() => {
               setBuilderState(etherealLuxuryPreset());
@@ -306,20 +281,6 @@ export function BuilderWorkspace() {
           />
         </div>
 
-        {mobilePane === "preview" ? (
-          <div className="flex min-h-[calc(100dvh-var(--header-h)-110px)] min-w-0 flex-col lg:hidden">
-            <LivePreview
-              tab={tab}
-              formMarkdown={formMarkdown}
-              englishMarkdown={englishMarkdown}
-              copied={copied}
-              onTab={setTab}
-              onCopy={() => void copyActive()}
-              onDownload={downloadMarkdown}
-            />
-          </div>
-        ) : null}
-
         <aside className="hidden min-w-0 lg:block">
           <div className="sticky-pane overflow-hidden">
             <LivePreview
@@ -335,32 +296,67 @@ export function BuilderWorkspace() {
         </aside>
       </div>
 
-      <div
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 border-t border-[#111] bg-white lg:hidden"
-        style={{
-          paddingBottom: "env(safe-area-inset-bottom, 0px)",
-          paddingLeft: "env(safe-area-inset-left, 0px)",
-          paddingRight: "env(safe-area-inset-right, 0px)",
-        }}
-      >
-        <button
-          type="button"
-          onClick={() =>
-            switchMobilePane(mobilePane === "editor" ? "preview" : "editor")
-          }
-          className="flex min-h-[56px] items-center justify-center border-r border-[#111] bg-white px-3 text-xs font-bold uppercase tracking-[0.06em]"
-        >
-          {mobilePane === "editor" ? "Lihat Preview" : "Kembali ke Editor"}
-        </button>
-        <button
-          type="button"
-          onClick={() => void copyActive()}
-          className={`flex min-h-[56px] items-center justify-center px-3 text-xs font-bold uppercase tracking-[0.06em] ${
-            copied ? "bg-white text-[#111]" : "bg-[#111] text-white"
+      <div className="lg:hidden">
+        {sheetOpen ? (
+          <button
+            type="button"
+            aria-label="Tutup preview"
+            className="fixed inset-0 z-40 bg-[#111]/35"
+            onClick={() => setSheetOpen(false)}
+          />
+        ) : null}
+
+        <div
+          className={`fixed inset-x-0 bottom-0 z-50 flex flex-col border-t border-[#111] bg-white ${
+            sheetOpen
+              ? "h-[min(86dvh,calc(100dvh-var(--header-h)-8px))]"
+              : "h-[calc(var(--sheet-peek)+env(safe-area-inset-bottom,0px))]"
           }`}
+          style={{
+            paddingBottom: "env(safe-area-inset-bottom, 0px)",
+          }}
         >
-          {copied ? "Tersalin ✓" : "Copy Prompt"}
-        </button>
+          <button
+            type="button"
+            aria-expanded={sheetOpen}
+            aria-controls="builder-preview-sheet"
+            onPointerDown={onSheetPointerDown}
+            onPointerUp={onSheetPointerUp}
+            onClick={onSheetClick}
+            className="flex min-h-[64px] w-full shrink-0 flex-col items-center justify-center gap-1 bg-white px-4"
+          >
+            <span className="h-1 w-10 bg-[#111]" aria-hidden="true" />
+            <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.06em]">
+              <ChevronUp
+                size={16}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className={sheetOpen ? "rotate-180" : ""}
+              />
+              Live Preview
+              <span className="border border-current px-1 py-0.5 font-mono text-[0.6rem] leading-none">
+                {tab === "form" ? "ID" : "EN"}
+              </span>
+            </span>
+          </button>
+
+          {sheetOpen ? (
+            <div
+              id="builder-preview-sheet"
+              className="flex min-h-0 min-w-0 flex-1 flex-col"
+            >
+              <LivePreview
+                tab={tab}
+                formMarkdown={formMarkdown}
+                englishMarkdown={englishMarkdown}
+                copied={copied}
+                onTab={setTab}
+                onCopy={() => void copyActive()}
+                onDownload={downloadMarkdown}
+              />
+            </div>
+          ) : null}
+        </div>
       </div>
     </section>
   );
