@@ -1,8 +1,10 @@
+import { PACING_OPTIONS, SFX_OPTIONS, findOption } from "./knowledge-options";
 import {
   clearSceneFields,
   cloneScene,
   createEmptyState,
   DEFAULT_OPEN_SECTIONS,
+  emptyScene,
   normalizeBuilderState,
   STORAGE_KEY,
 } from "./state";
@@ -26,7 +28,7 @@ const listeners = new Set<() => void>();
 const SERVER_STATE = createEmptyState(3);
 
 let clientState: BuilderState | null = null;
-let lastResetSnapshot: BuilderState | null = null;
+let lastUndoSnapshot: BuilderState | null = null;
 
 function persist(state: BuilderState) {
   if (typeof window === "undefined") return;
@@ -185,8 +187,20 @@ export function clearSceneById(id: string): void {
   });
 }
 
+function rememberUndoSnapshot() {
+  lastUndoSnapshot = getBuilderSnapshot();
+}
+
+export function undoLastBuilderChange(): boolean {
+  if (!lastUndoSnapshot) return false;
+  const snapshot = lastUndoSnapshot;
+  lastUndoSnapshot = null;
+  setBuilderState(snapshot);
+  return true;
+}
+
 export function resetBuilderAll(): void {
-  lastResetSnapshot = getBuilderSnapshot();
+  rememberUndoSnapshot();
   setBuilderState({
     ...createEmptyState(3),
     openSections: { ...DEFAULT_OPEN_SECTIONS },
@@ -194,21 +208,18 @@ export function resetBuilderAll(): void {
 }
 
 export function undoBuilderReset(): boolean {
-  if (!lastResetSnapshot) return false;
-  const snapshot = lastResetSnapshot;
-  lastResetSnapshot = null;
-  setBuilderState(snapshot);
-  return true;
+  return undoLastBuilderChange();
+}
+
+export function applyBuilderPreset(next: BuilderState): void {
+  rememberUndoSnapshot();
+  setBuilderState(next);
 }
 
 export function addBuilderScene(): void {
   setBuilderState((current) => {
     if (current.scenes.length >= 5) return current;
-    const scene = cloneScene({
-      ...current.scenes[current.scenes.length - 1],
-      lookbookId: "",
-      detail: "",
-    });
+    const scene = emptyScene();
     return {
       ...current,
       scenes: [...current.scenes, scene],
@@ -218,22 +229,23 @@ export function addBuilderScene(): void {
   });
 }
 
-export function removeBuilderScene(id: string): void {
-  setBuilderState((current) => {
-    if (current.scenes.length <= 1) return current;
-    const removedIndex = current.scenes.findIndex((scene) => scene.id === id);
-    if (removedIndex < 0) return current;
-    const scenes = current.scenes.filter((scene) => scene.id !== id);
-    const activeSceneId =
-      current.activeSceneId === id
-        ? scenes[Math.min(removedIndex, scenes.length - 1)].id
-        : current.activeSceneId;
-    return {
-      ...current,
-      scenes,
-      activeSceneId,
-    };
+export function removeBuilderScene(id: string): boolean {
+  const current = getBuilderSnapshot();
+  if (current.scenes.length <= 1) return false;
+  const removedIndex = current.scenes.findIndex((scene) => scene.id === id);
+  if (removedIndex < 0) return false;
+  rememberUndoSnapshot();
+  const scenes = current.scenes.filter((scene) => scene.id !== id);
+  const activeSceneId =
+    current.activeSceneId === id
+      ? ""
+      : current.activeSceneId;
+  setBuilderState({
+    ...current,
+    scenes,
+    activeSceneId,
   });
+  return true;
 }
 
 export function duplicateBuilderScene(id: string): void {
@@ -265,18 +277,30 @@ export function moveBuilderScene(id: string, direction: -1 | 1): void {
   });
 }
 
-export function applyLookbookToActiveScene(lookbookId: string): void {
-  setBuilderState((current) => ({
+export function applyLookbookToActiveScene(lookbookId: string): {
+  clearedOutfit: boolean;
+} {
+  const current = getBuilderSnapshot();
+  const targetId = current.activeSceneId || current.scenes[0]?.id || "";
+  const target = current.scenes.find((scene) => scene.id === targetId);
+  const clearedOutfit = Boolean(target?.detail.trim());
+  if (clearedOutfit) rememberUndoSnapshot();
+  setBuilderState({
     ...current,
     activeStep: "scenes",
     openSections: { ...current.openSections, scenes: true },
-    activeSceneId: current.activeSceneId || current.scenes[0]?.id || "",
+    activeSceneId: targetId,
     scenes: current.scenes.map((scene) =>
-      scene.id === (current.activeSceneId || current.scenes[0]?.id)
-        ? { ...scene, lookbookId }
+      scene.id === targetId
+        ? {
+            ...scene,
+            lookbookId,
+            detail: clearedOutfit ? "" : scene.detail,
+          }
         : scene,
     ),
-  }));
+  });
+  return { clearedOutfit };
 }
 
 export function applyKnowledgeToBuilder(
@@ -341,6 +365,38 @@ export function applyKnowledgeToBuilder(
         cameraId: applyId,
       };
     }
+    if (target === "sfx" || target === "music") {
+      const sfx = findOption(SFX_OPTIONS, applyId ?? "");
+      const addition = sfx?.label || keyword;
+      const musicCustom = current.musicCustom.includes(addition)
+        ? current.musicCustom
+        : [current.musicCustom.trim(), addition].filter(Boolean).join(", ");
+      return {
+        ...current,
+        activeStep: "production",
+        openSections: { ...current.openSections, production: true },
+        musicCustom,
+      };
+    }
+    if (target === "pacing") {
+      const pacing = findOption(PACING_OPTIONS, applyId ?? "");
+      const addition = pacing?.label || keyword;
+      const targetId = current.activeSceneId || current.scenes[0]?.id || "";
+      return {
+        ...current,
+        activeStep: "scenes",
+        openSections: { ...current.openSections, scenes: true },
+        activeSceneId: targetId,
+        scenes: current.scenes.map((scene) => {
+          if (scene.id !== targetId) return scene;
+          if (scene.detail.includes(addition)) return scene;
+          return {
+            ...scene,
+            detail: [scene.detail.trim(), addition].filter(Boolean).join(", "),
+          };
+        }),
+      };
+    }
     const extra = current.extraCustom.includes(keyword)
       ? current.extraCustom
       : [current.extraCustom, keyword].filter(Boolean).join(". ");
@@ -352,5 +408,7 @@ export function applyKnowledgeToBuilder(
     };
   });
 
+  if (target === "pacing") return "scenes";
+  if (target === "sfx" || target === "music") return "production";
   return targetStep;
 }

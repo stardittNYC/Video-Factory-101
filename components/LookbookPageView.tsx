@@ -4,7 +4,10 @@ import { useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { LookbookLibrary } from "@/components/LookbookLibrary";
 import { useStudio } from "@/components/StudioContext";
-import { applyLookbookToActiveScene } from "@/lib/store";
+import {
+  applyLookbookToActiveScene,
+  undoLastBuilderChange,
+} from "@/lib/store";
 
 export function LookbookPageView() {
   const router = useRouter();
@@ -12,8 +15,19 @@ export function LookbookPageView() {
 
   const handleUseLookbook = useCallback(
     (lookbookId: string, name: string) => {
-      applyLookbookToActiveScene(lookbookId);
-      notify(`${name} masuk ke scene aktif`);
+      const result = applyLookbookToActiveScene(lookbookId);
+      if (result.clearedOutfit) {
+        notify(`${name} masuk ke scene aktif, outfit lama dikosongkan`, {
+          label: "Undo",
+          onClick: () => {
+            if (undoLastBuilderChange()) {
+              notify("Perubahan dikembalikan");
+            }
+          },
+        });
+      } else {
+        notify(`${name} masuk ke scene aktif`);
+      }
       router.push("/builder");
     },
     [notify, router],

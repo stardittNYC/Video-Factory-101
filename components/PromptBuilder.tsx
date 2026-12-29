@@ -107,6 +107,7 @@ export interface PromptBuilderProps {
   onLoadLuxury: () => void;
   onLoadEthereal: () => void;
   onRandom: () => void;
+  armedPreset?: "luxury" | "ethereal" | "random" | null;
   onClearField?: (field: ClearableGlobalField) => void;
   onClearStep?: (step: BuilderStepId) => void;
   onClearScene?: (id: string) => void;
@@ -151,6 +152,7 @@ export function PromptBuilder({
   onLoadLuxury,
   onLoadEthereal,
   onRandom,
+  armedPreset = null,
   onClearField,
   onClearStep,
   onClearScene,
@@ -396,14 +398,16 @@ export function PromptBuilder({
                   className={`section-chevron shrink-0 ${open ? "is-open" : ""}`}
                 />
               </button>
-              <button
-                type="button"
-                disabled={!canClear}
-                onClick={() => handleClearStep(section.id)}
-                className="danger-btn min-w-[7.5rem] border-y-0 border-r-0"
-              >
-                {section.clearLabel}
-              </button>
+              {open ? (
+                <button
+                  type="button"
+                  disabled={!canClear}
+                  onClick={() => handleClearStep(section.id)}
+                  className="danger-btn min-w-[7.5rem] border-y-0 border-r-0"
+                >
+                  {section.clearLabel}
+                </button>
+              ) : null}
             </div>
 
             <div
@@ -427,6 +431,7 @@ export function PromptBuilder({
                           type="button"
                           className="flex min-h-[52px] flex-col items-start justify-center gap-0.5 border-r border-b border-[#111] bg-white px-3.5 py-3 text-left text-[0.72rem] leading-tight uppercase tracking-[0.04em] [@media(hover:hover)]:hover:bg-[#111] [@media(hover:hover)]:hover:text-white"
                           onClick={onLoadLuxury}
+                          aria-live="polite"
                         >
                           <span className="inline-flex items-center gap-1.5 font-bold">
                             <Sparkles
@@ -434,7 +439,9 @@ export function PromptBuilder({
                               strokeWidth={1.75}
                               aria-hidden="true"
                             />
-                            Luxury K Pop
+                            {armedPreset === "luxury"
+                              ? "Yakin muat preset?"
+                              : "Luxury K Pop"}
                           </span>
                           <span className="font-mono text-[0.62rem] font-normal tracking-normal opacity-75">
                             5 scene, 10s
@@ -444,6 +451,7 @@ export function PromptBuilder({
                           type="button"
                           className="flex min-h-[52px] flex-col items-start justify-center gap-0.5 border-r border-b border-[#111] bg-white px-3.5 py-3 text-left text-[0.72rem] leading-tight uppercase tracking-[0.04em] [@media(hover:hover)]:hover:bg-[#111] [@media(hover:hover)]:hover:text-white"
                           onClick={onLoadEthereal}
+                          aria-live="polite"
                         >
                           <span className="inline-flex items-center gap-1.5 font-bold">
                             <Sparkles
@@ -451,7 +459,9 @@ export function PromptBuilder({
                               strokeWidth={1.75}
                               aria-hidden="true"
                             />
-                            Ethereal Luxury
+                            {armedPreset === "ethereal"
+                              ? "Yakin muat preset?"
+                              : "Ethereal Luxury"}
                           </span>
                           <span className="font-mono text-[0.62rem] font-normal tracking-normal opacity-75">
                             3 scene, 10s
@@ -461,6 +471,7 @@ export function PromptBuilder({
                           type="button"
                           className="flex min-h-[52px] flex-col items-start justify-center gap-0.5 border-r border-b border-[#111] bg-white px-3.5 py-3 text-left text-[0.72rem] leading-tight uppercase tracking-[0.04em] [@media(hover:hover)]:hover:bg-[#111] [@media(hover:hover)]:hover:text-white"
                           onClick={onRandom}
+                          aria-live="polite"
                         >
                           <span className="inline-flex items-center gap-1.5 font-bold">
                             <Shuffle
@@ -468,7 +479,9 @@ export function PromptBuilder({
                               strokeWidth={1.75}
                               aria-hidden="true"
                             />
-                            Acak Vibe
+                            {armedPreset === "random"
+                              ? "Yakin muat preset?"
+                              : "Acak Vibe"}
                           </span>
                           <span className="font-mono text-[0.62rem] font-normal tracking-normal opacity-75">
                             Kombinasi baru

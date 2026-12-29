@@ -31,8 +31,15 @@ export function FieldCard({
 }: FieldCardProps) {
   const customInputId = useId();
   const hasCustom = Boolean(customValue.trim());
+  const hasPreset = Boolean(value);
   const hasAnyValue = Boolean(value || customValue);
-  const statusLabel = hasCustom ? "Custom" : value ? "Preset" : null;
+  const statusLabel = hasPreset && hasCustom
+    ? "Preset + Custom"
+    : hasCustom
+      ? "Custom"
+      : hasPreset
+        ? "Preset"
+        : null;
 
   function handleClearAll() {
     if (onClearAll) {
@@ -88,19 +95,23 @@ export function FieldCard({
           >
             Custom
           </label>
-          <div className="flex items-stretch">
+          <p className="mb-1.5 text-xs leading-5 text-[var(--mute)]">
+            Tambahan, digabung setelah preset
+          </p>
+          <div className="field-shell relative">
             <AutoGrowTextarea
               id={customInputId}
               placeholder={customPlaceholder}
               value={customValue}
               onChange={(event) => onChangeCustom(event.target.value)}
+              className={customValue ? "pr-12" : ""}
             />
             {customValue ? (
               <button
                 type="button"
                 aria-label={`Hapus ${label} custom`}
                 onClick={() => onChangeCustom("")}
-                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border border-l-0 border-[#111] bg-white text-[#111] [@media(hover:hover)]:hover:bg-[#111] [@media(hover:hover)]:hover:text-white"
+                className="field-clear absolute right-0 top-0 inline-flex items-center justify-center text-[#111]"
               >
                 <X size={16} strokeWidth={1.75} aria-hidden="true" />
               </button>

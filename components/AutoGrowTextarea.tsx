@@ -31,6 +31,7 @@ export function AutoGrowTextarea({
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     onKeyDown?.(event);
     if (event.key === "Enter" && !event.metaKey && !event.ctrlKey) {
+      event.preventDefault();
       event.stopPropagation();
     }
   }

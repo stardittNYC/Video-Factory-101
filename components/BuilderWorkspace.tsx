@@ -20,10 +20,13 @@ import {
 import {
   compileEnglishPrompt,
   compileIndonesianForm,
+  hasMeaningfulBuilderContent,
   stripFence,
 } from "@/lib/prompt";
+import { hasUserInput } from "@/lib/state";
 import {
   addBuilderScene,
+  applyBuilderPreset,
   clearBuilderField,
   clearBuilderStep,
   clearSceneById,
@@ -37,7 +40,7 @@ import {
   setCameraDetailsOpen,
   setSectionOpen,
   subscribeBuilder,
-  undoBuilderReset,
+  undoLastBuilderChange,
   type ClearableGlobalField,
 } from "@/lib/store";
 import type { BuilderStepId, PreviewTab } from "@/lib/types";
@@ -71,13 +74,18 @@ export function BuilderWorkspace() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [resetArmed, setResetArmed] = useState(false);
+  const [armedPreset, setArmedPreset] = useState<
+    "luxury" | "ethereal" | "random" | null
+  >(null);
 
   const copiedTimerRef = useRef<number | null>(null);
   const resetTimerRef = useRef<number | null>(null);
+  const presetTimerRef = useRef<number | null>(null);
   const copyActiveRef = useRef<() => Promise<void>>(async () => {});
   const dragStartY = useRef<number | null>(null);
   const sheetDraggedRef = useRef(false);
 
+  const previewEmpty = !hasMeaningfulBuilderContent(state);
   const formMarkdown = useMemo(() => compileIndonesianForm(state), [state]);
   const englishMarkdown = useMemo(() => compileEnglishPrompt(state), [state]);
   const activeMarkdown = tab === "form" ? formMarkdown : englishMarkdown;
@@ -90,10 +98,14 @@ export function BuilderWorkspace() {
       if (resetTimerRef.current !== null) {
         window.clearTimeout(resetTimerRef.current);
       }
+      if (presetTimerRef.current !== null) {
+        window.clearTimeout(presetTimerRef.current);
+      }
     };
   }, []);
 
   async function copyActive() {
+    if (!hasMeaningfulBuilderContent(getBuilderSnapshot())) return;
     const ok = await copyText(stripFence(activeMarkdown), "Prompt tersalin");
     if (!ok) return;
     setCopied(true);
@@ -129,6 +141,7 @@ export function BuilderWorkspace() {
   }, []);
 
   function downloadMarkdown() {
+    if (previewEmpty) return;
     const blob = new Blob([stripFence(activeMarkdown)], {
       type: "text/markdown;charset=utf-8",
     });
@@ -164,7 +177,49 @@ export function BuilderWorkspace() {
     notify("Builder direset", {
       label: "Undo",
       onClick: () => {
-        if (undoBuilderReset()) {
+        if (undoLastBuilderChange()) {
+          notify("Perubahan dikembalikan");
+        }
+      },
+    });
+  }
+
+  function clearPresetArm() {
+    if (presetTimerRef.current !== null) {
+      window.clearTimeout(presetTimerRef.current);
+      presetTimerRef.current = null;
+    }
+    setArmedPreset(null);
+  }
+
+  function applyPreset(
+    kind: "luxury" | "ethereal" | "random",
+    build: () => ReturnType<typeof luxuryKpopPreset>,
+    message: string,
+  ) {
+    const current = getBuilderSnapshot();
+    if (hasUserInput(current) && armedPreset !== kind) {
+      setArmedPreset(kind);
+      if (presetTimerRef.current !== null) {
+        window.clearTimeout(presetTimerRef.current);
+      }
+      presetTimerRef.current = window.setTimeout(() => {
+        setArmedPreset(null);
+        presetTimerRef.current = null;
+      }, 3000);
+      return;
+    }
+    clearPresetArm();
+    applyBuilderPreset({
+      ...build(),
+      openSections: current.openSections,
+      activeSceneId: "",
+      cameraDetailsOpen: current.cameraDetailsOpen,
+    });
+    notify(message, {
+      label: "Undo",
+      onClick: () => {
+        if (undoLastBuilderChange()) {
           notify("Perubahan dikembalikan");
         }
       },
@@ -262,35 +317,32 @@ export function BuilderWorkspace() {
             onClearScene={handleClearScene}
             onToggleSection={setSectionOpen}
             onToggleCameraDetails={setCameraDetailsOpen}
-            onLoadLuxury={() => {
-              setBuilderState((current) => ({
-                ...luxuryKpopPreset(),
-                openSections: current.openSections,
-                activeSceneId: "",
-                cameraDetailsOpen: current.cameraDetailsOpen,
-              }));
-              notify("Preset Luxury K Pop dimuat");
-            }}
-            onLoadEthereal={() => {
-              setBuilderState((current) => ({
-                ...etherealLuxuryPreset(),
-                openSections: current.openSections,
-                activeSceneId: "",
-                cameraDetailsOpen: current.cameraDetailsOpen,
-              }));
-              notify("Preset Ethereal Luxury dimuat");
-            }}
-            onRandom={() => {
-              setBuilderState((current) => ({
-                ...randomVibeState(),
-                openSections: current.openSections,
-                activeSceneId: "",
-                cameraDetailsOpen: current.cameraDetailsOpen,
-              }));
-              notify("Vibe acak disusun");
-            }}
+            armedPreset={armedPreset}
+            onLoadLuxury={() =>
+              applyPreset("luxury", luxuryKpopPreset, "Preset Luxury K Pop dimuat")
+            }
+            onLoadEthereal={() =>
+              applyPreset(
+                "ethereal",
+                etherealLuxuryPreset,
+                "Preset Ethereal Luxury dimuat",
+              )
+            }
+            onRandom={() =>
+              applyPreset("random", randomVibeState, "Vibe acak disusun")
+            }
             onAddScene={addBuilderScene}
-            onRemoveScene={removeBuilderScene}
+            onRemoveScene={(id) => {
+              if (!removeBuilderScene(id)) return;
+              notify("Scene dihapus", {
+                label: "Undo",
+                onClick: () => {
+                  if (undoLastBuilderChange()) {
+                    notify("Perubahan dikembalikan");
+                  }
+                },
+              });
+            }}
             onDuplicateScene={duplicateBuilderScene}
             onMoveScene={moveBuilderScene}
           />
@@ -303,6 +355,7 @@ export function BuilderWorkspace() {
               formMarkdown={formMarkdown}
               englishMarkdown={englishMarkdown}
               copied={copied}
+              empty={previewEmpty}
               onTab={setTab}
               onCopy={() => void copyActive()}
               onDownload={downloadMarkdown}
@@ -365,6 +418,7 @@ export function BuilderWorkspace() {
                 formMarkdown={formMarkdown}
                 englishMarkdown={englishMarkdown}
                 copied={copied}
+                empty={previewEmpty}
                 onTab={setTab}
                 onCopy={() => void copyActive()}
                 onDownload={downloadMarkdown}

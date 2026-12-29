@@ -515,6 +515,7 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
     ],
     callout:
       "Pelajaran penting dari eksperimen kita sebelumnya: jika satu adegan berdurasi 2 detik diisi terlalu banyak gerakan (maju + kedip + senyum + lempar ciuman + transisi), AI akan memanjangkan adegan awal dan memotong habis adegan di akhir video.",
+    note: "Builder menawarkan 5, 6, 8, 10, 15 detik. Guardrail: 5 detik ideal 2 sampai 3 scene, 6 detik ideal 2 sampai 3 scene, 8 detik ideal 3 sampai 4 scene, 10 detik ideal 3 sampai 4 scene dan maksimal 5, 15 detik ideal 4 sampai 5 scene.",
     sections: [
       {
         heading: "Panduan Jumlah Scene vs Durasi Video",
@@ -1043,6 +1044,7 @@ export function knowledgeSearchText(module: KnowledgeModule) {
     module.number,
     module.title,
     module.callout,
+    module.note ?? "",
     ...module.intro,
     ...module.sections.flatMap((section) => [
       section.heading ?? "",

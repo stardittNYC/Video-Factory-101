@@ -104,6 +104,43 @@ function asString(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
+function asOutputString(value: unknown): string {
+  return asString(value).replace(/\s*\n+\s*/g, " ");
+}
+
+export function hasUserInput(state: BuilderState): boolean {
+  if (state.duration !== "10 detik" || state.ratio !== "9:16") return true;
+  if (state.scenes.length !== 3) return true;
+  const fields = [
+    state.vibeId,
+    state.vibeCustom,
+    state.characterId,
+    state.characterCustom,
+    state.hairId,
+    state.hairCustom,
+    state.cameraId,
+    state.cameraCustom,
+    state.musicId,
+    state.musicCustom,
+    state.transitionId,
+    state.transitionCustom,
+    state.extraCustom,
+  ];
+  if (fields.some((value) => value.trim())) return true;
+  if (state.extraChipIds.length > 0) return true;
+  return state.scenes.some((scene) =>
+    [
+      scene.lookbookId,
+      scene.shotSizeId,
+      scene.angleLensId,
+      scene.movementId,
+      scene.lightingId,
+      scene.blockingId,
+      scene.detail,
+    ].some((value) => value.trim()),
+  );
+}
+
 function normalizeScene(value: unknown): SceneDraft | null {
   if (!value || typeof value !== "object") return null;
   const scene = value as Partial<SceneDraft>;
@@ -116,7 +153,7 @@ function normalizeScene(value: unknown): SceneDraft | null {
     movementId: asString(scene.movementId),
     lightingId: asString(scene.lightingId),
     blockingId: asString(scene.blockingId),
-    detail: asString(scene.detail),
+    detail: asOutputString(scene.detail),
   };
 }
 
@@ -142,26 +179,30 @@ export function normalizeBuilderState(value: unknown): BuilderState {
       : "";
 
   const extraChipIds = Array.isArray(parsed.extraChipIds)
-    ? parsed.extraChipIds.filter((id): id is string => typeof id === "string")
+    ? [
+        ...new Set(
+          parsed.extraChipIds.filter((id): id is string => typeof id === "string"),
+        ),
+      ]
     : [];
 
   return {
     duration: normalizeDuration(parsed.duration),
     ratio: normalizeRatio(parsed.ratio),
     vibeId: asString(parsed.vibeId),
-    vibeCustom: asString(parsed.vibeCustom),
+    vibeCustom: asOutputString(parsed.vibeCustom),
     characterId: asString(parsed.characterId),
-    characterCustom: asString(parsed.characterCustom),
+    characterCustom: asOutputString(parsed.characterCustom),
     hairId: asString(parsed.hairId),
-    hairCustom: asString(parsed.hairCustom),
+    hairCustom: asOutputString(parsed.hairCustom),
     cameraId: asString(parsed.cameraId),
-    cameraCustom: asString(parsed.cameraCustom),
+    cameraCustom: asOutputString(parsed.cameraCustom),
     musicId: asString(parsed.musicId),
-    musicCustom: asString(parsed.musicCustom),
+    musicCustom: asOutputString(parsed.musicCustom),
     transitionId: asString(parsed.transitionId),
-    transitionCustom: asString(parsed.transitionCustom),
+    transitionCustom: asOutputString(parsed.transitionCustom),
     extraChipIds,
-    extraCustom: asString(parsed.extraCustom),
+    extraCustom: asOutputString(parsed.extraCustom),
     scenes,
     activeSceneId,
     activeStep:

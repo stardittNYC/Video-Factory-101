@@ -433,9 +433,44 @@ html:has(body.builder-theme) {
   }
 }
 
+.builder-theme .field-shell {
+  border: 1px solid var(--builder-field-line);
+  background: var(--builder-panel);
+}
+
+.builder-theme .field-shell:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-tint);
+}
+
+.builder-theme .field-shell .studio-textarea,
+.builder-theme .field-shell .studio-textarea:focus,
+.builder-theme .field-shell .studio-textarea:focus-visible {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+
+.builder-theme .field-clear {
+  top: 1px;
+  right: 1px;
+  height: calc(100% - 2px);
+  width: 44px;
+  border: 0;
+  background: transparent;
+}
+
 .builder-theme .builder-copy {
   background: var(--accent);
   color: #ffffff;
+}
+
+.builder-theme .builder-copy:disabled,
+.builder-theme button:disabled {
+  background: var(--disabled-bg);
+  color: var(--disabled-ink);
+  border-color: var(--disabled-line);
 }
 
 @media (hover: hover) {

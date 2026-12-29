@@ -203,6 +203,11 @@ export function KnowledgePlaybook({
                   <div className="break-words border border-[#111] px-4 py-3 text-sm leading-6">
                     {module.callout}
                   </div>
+                  {module.note ? (
+                    <p className="break-words text-sm leading-6 text-[#333]">
+                      {module.note}
+                    </p>
+                  ) : null}
                 </div>
                 {module.poster ? (
                   <div className="min-w-0 border-t border-[#111] p-4">
