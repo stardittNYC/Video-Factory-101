@@ -44,7 +44,7 @@ export function FieldCard({
   }
 
   return (
-    <div className="border border-[#111] bg-white p-3.5 sm:p-4">
+    <div className="builder-card border border-[#111] bg-white p-3.5 sm:p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <h3 className="text-[0.68rem] font-semibold uppercase tracking-[0.08em]">

@@ -152,7 +152,11 @@ export function SearchSelect({
       ? createPortal(
           <div
             ref={menuRef}
-            className="fixed z-[70] overflow-y-auto overscroll-contain border border-[#111] bg-white shadow-[4px_4px_0_#111]"
+            className={`${
+              document.body.classList.contains("builder-theme")
+                ? "builder-theme"
+                : ""
+            } fixed z-[70] overflow-y-auto overscroll-contain border border-[#111] bg-white shadow-[4px_4px_0_#111]`}
             style={{
               top: menu.openUp ? undefined : menu.top,
               bottom: menu.openUp
@@ -205,7 +209,9 @@ export function SearchSelect({
                           role="option"
                           aria-selected={item.id === value}
                           className={`block min-h-[44px] w-full border-b border-[#111] px-3 py-2 text-left text-sm [@media(hover:hover)]:hover:bg-[#111] [@media(hover:hover)]:hover:text-white ${
-                            item.id === value ? "bg-[#111] text-white" : ""
+                            item.id === value
+                              ? "bg-[#111] text-white [.builder-theme_&]:bg-[var(--accent)] [.builder-theme_&]:text-white"
+                              : ""
                           }`}
                           onClick={() => {
                             onChange(item.id);

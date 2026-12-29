@@ -9,10 +9,10 @@ import type {
 export const STORAGE_KEY = "video-factory-101-builder";
 
 export const DEFAULT_OPEN_SECTIONS: SectionOpenState = {
-  format: true,
-  subject: true,
-  production: true,
-  scenes: true,
+  format: false,
+  subject: false,
+  production: false,
+  scenes: false,
 };
 
 const VALID_DURATIONS: readonly DurationLabel[] = [
@@ -62,7 +62,7 @@ export function createEmptyState(sceneCount = 3): BuilderState {
     extraChipIds: [],
     extraCustom: "",
     scenes,
-    activeSceneId: scenes[0]?.id ?? "",
+    activeSceneId: "",
     activeStep: "format",
     openSections: { ...DEFAULT_OPEN_SECTIONS },
     cameraDetailsOpen: false,
@@ -88,15 +88,15 @@ export function normalizeDuration(value: unknown): DurationLabel {
 }
 
 export function normalizeOpenSections(value: unknown): SectionOpenState {
-  const source =
-    value && typeof value === "object"
-      ? (value as Partial<SectionOpenState>)
-      : {};
+  if (!value || typeof value !== "object") {
+    return { ...DEFAULT_OPEN_SECTIONS };
+  }
+  const source = value as Partial<SectionOpenState>;
   return {
-    format: source.format !== false,
-    subject: source.subject !== false,
-    production: source.production !== false,
-    scenes: source.scenes !== false,
+    format: source.format === true,
+    subject: source.subject === true,
+    production: source.production === true,
+    scenes: source.scenes === true,
   };
 }
 
@@ -135,11 +135,11 @@ export function normalizeBuilderState(value: unknown): BuilderState {
   if (scenes.length === 0) return fallback;
 
   const activeSceneId =
-    parsed.activeSceneId === ""
-      ? ""
-      : scenes.some((scene) => scene.id === parsed.activeSceneId)
-        ? (parsed.activeSceneId as string)
-        : scenes[0].id;
+    typeof parsed.activeSceneId === "string" &&
+    (parsed.activeSceneId === "" ||
+      scenes.some((scene) => scene.id === parsed.activeSceneId))
+      ? parsed.activeSceneId
+      : "";
 
   const extraChipIds = Array.isArray(parsed.extraChipIds)
     ? parsed.extraChipIds.filter((id): id is string => typeof id === "string")

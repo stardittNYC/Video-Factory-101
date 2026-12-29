@@ -132,7 +132,7 @@ export function LivePreview({
         {showCopy ? (
           <button
             type="button"
-            className="flex min-h-[56px] min-w-0 items-center justify-between gap-3 px-4 py-3.5 text-left [@media(hover:hover)]:hover:bg-[#f6f6f6]"
+            className="builder-copy flex min-h-[56px] min-w-0 items-center justify-between gap-3 px-4 py-3.5 text-left"
             onClick={onCopy}
           >
             <span className="min-w-0">

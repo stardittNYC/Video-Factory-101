@@ -42,7 +42,7 @@ export function AutoGrowTextarea({
       rows={1}
       value={value}
       onKeyDown={handleKeyDown}
-      className={`studio-textarea min-w-0 flex-1 resize-none overflow-hidden text-sm leading-6 ${className}`}
+      className={`studio-textarea w-full min-w-0 flex-1 resize-none overflow-hidden text-sm leading-6 ${className}`}
     />
   );
 }

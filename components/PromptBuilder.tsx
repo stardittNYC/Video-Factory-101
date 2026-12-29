@@ -6,6 +6,8 @@ import {
   Clapperboard,
   CopyPlus,
   Plus,
+  RectangleHorizontal,
+  RectangleVertical,
   Shuffle,
   SlidersHorizontal,
   Sparkles,
@@ -31,6 +33,7 @@ import {
   SHOT_SIZES,
   TRANSITION_OPTIONS,
   VIBE_OPTIONS,
+  findOption,
 } from "@/lib/knowledge-options";
 import { getLookbook, LOOKBOOK_CATEGORIES } from "@/lib/lookbooks";
 import type { ClearableGlobalField } from "@/lib/store";
@@ -179,18 +182,19 @@ export function PromptBuilder({
     state.extraChipIds.length > 0 || state.extraCustom.trim(),
   ].filter(Boolean).length;
 
-  const filledSceneCount = state.scenes.filter(
-    (scene) => countSceneFilled(scene) > 0,
-  ).length;
-
   const hasExtraValue =
     state.extraChipIds.length > 0 || Boolean(state.extraCustom);
 
+  const vibeSummary =
+    state.vibeCustom.trim() ||
+    findOption(VIBE_OPTIONS, state.vibeId)?.label ||
+    "";
+
   const badges: Record<BuilderStepId, string> = {
-    format: `${totalSeconds}s ${state.ratio}`,
-    subject: `${subjectFilled}/3`,
-    production: `${productionFilled}/4`,
-    scenes: `${filledSceneCount}/${state.scenes.length}`,
+    format: `${state.duration} · ${state.ratio}`,
+    subject: vibeSummary || `${subjectFilled}/3 terisi`,
+    production: `${productionFilled}/4 terisi`,
+    scenes: `${state.scenes.length} scene`,
   };
 
   function canClearSection(step: BuilderStepId) {
@@ -351,7 +355,7 @@ export function PromptBuilder({
   }
 
   return (
-    <div className="builder-editor-pad flex min-w-0 flex-1 flex-col bg-white">
+    <div className="builder-editor-pad flex min-w-0 flex-1 flex-col">
       {SECTIONS.map((section) => {
         const Icon = section.icon;
         const open = state.openSections[section.id];
@@ -368,23 +372,29 @@ export function PromptBuilder({
                 aria-expanded={open}
                 aria-controls={`builder-${section.id}-body`}
                 onClick={() => toggleSection(section.id)}
-                className="flex min-h-[56px] min-w-0 flex-1 items-center gap-2 px-4 text-left [@media(hover:hover)]:hover:bg-[#f6f6f6]"
+                className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 px-4 py-2 text-left [@media(hover:hover)]:hover:bg-[#f6f6f6]"
               >
-                <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
-                <span className="font-mono text-[0.65rem] font-semibold tabular-nums text-[#4a4a4a]">
+                <Icon
+                  size={16}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
+                <span className="font-mono text-[0.65rem] font-semibold tabular-nums text-[var(--mute)]">
                   {section.number}
                 </span>
-                <span className="text-sm font-bold uppercase tracking-[0.04em]">
+                <span className="shrink-0 text-sm font-bold uppercase tracking-[0.04em]">
                   {section.label}
                 </span>
-                <span className="ml-auto font-mono text-[0.65rem] tabular-nums text-[#4a4a4a]">
+                <span className="ml-auto min-w-0 truncate text-right font-mono text-[0.65rem] tabular-nums text-[var(--mute)]">
                   {badges[section.id]}
                 </span>
-                {open ? (
-                  <ChevronUp size={16} strokeWidth={1.75} aria-hidden="true" />
-                ) : (
-                  <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" />
-                )}
+                <ChevronDown
+                  size={16}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className={`section-chevron shrink-0 ${open ? "is-open" : ""}`}
+                />
               </button>
               <button
                 type="button"
@@ -396,8 +406,12 @@ export function PromptBuilder({
               </button>
             </div>
 
-            {open ? (
-              <div id={`builder-${section.id}-body`}>
+            <div
+              id={`builder-${section.id}-body`}
+              className={`section-panel ${open ? "is-open" : ""}`}
+              inert={!open}
+            >
+              <div className="section-panel-inner">
                 {section.id === "format" ? (
                   <div className="flex flex-col">
                     <div className="border-t border-[#111] p-4">
@@ -504,6 +518,19 @@ export function PromptBuilder({
                               }`}
                               onClick={() => patch({ ratio: item })}
                             >
+                              {item === "9:16" ? (
+                                <RectangleVertical
+                                  size={16}
+                                  strokeWidth={1.75}
+                                  aria-hidden="true"
+                                />
+                              ) : (
+                                <RectangleHorizontal
+                                  size={16}
+                                  strokeWidth={1.75}
+                                  aria-hidden="true"
+                                />
+                              )}
                               {item}
                             </button>
                           );
@@ -593,7 +620,7 @@ export function PromptBuilder({
                       onClearAll={() => handleClearField("transition")}
                     />
 
-                    <div className="border border-[#111] bg-white p-3.5 sm:p-4">
+                    <div className="builder-card border border-[#111] bg-white p-3.5 sm:p-4">
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex min-w-0 flex-wrap items-center gap-2">
                           <h3 className="text-[0.68rem] font-semibold uppercase tracking-[0.08em]">
@@ -707,9 +734,9 @@ export function PromptBuilder({
                                 type="button"
                                 aria-expanded={expanded}
                                 onClick={() => expandScene(scene.id)}
-                                className={`flex min-h-[56px] min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left ${
+                                className={`scene-row flex min-h-[56px] min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left ${
                                   expanded
-                                    ? "bg-[#111] text-white"
+                                    ? "is-open bg-[#111] text-white"
                                     : "bg-white text-[#111] [@media(hover:hover)]:hover:bg-[#f6f6f6]"
                                 }`}
                               >
@@ -822,7 +849,7 @@ export function PromptBuilder({
                                   />
                                 </div>
 
-                                <div className="border border-[#111]">
+                                <div className="builder-card border border-[#111]">
                                   <button
                                     type="button"
                                     aria-expanded={state.cameraDetailsOpen}
@@ -921,7 +948,7 @@ export function PromptBuilder({
                   </div>
                 ) : null}
               </div>
-            ) : null}
+            </div>
           </section>
         );
       })}

@@ -215,7 +215,7 @@ export function BuilderWorkspace() {
   }
 
   return (
-    <section id="builder" className="min-w-0 bg-white">
+    <section id="builder" className="builder-theme min-w-0">
       <div className="grid min-w-0 lg:min-h-[calc(100dvh-var(--header-h))] lg:grid-cols-[minmax(0,1.08fr)_minmax(340px,0.92fr)]">
         <div className="min-w-0 border-b border-[#111] lg:border-b-0 lg:border-r">
           <div className="border-b border-[#111] bg-white px-4 py-3 sm:py-3.5">
@@ -263,15 +263,30 @@ export function BuilderWorkspace() {
             onToggleSection={setSectionOpen}
             onToggleCameraDetails={setCameraDetailsOpen}
             onLoadLuxury={() => {
-              setBuilderState(luxuryKpopPreset());
+              setBuilderState((current) => ({
+                ...luxuryKpopPreset(),
+                openSections: current.openSections,
+                activeSceneId: "",
+                cameraDetailsOpen: current.cameraDetailsOpen,
+              }));
               notify("Preset Luxury K Pop dimuat");
             }}
             onLoadEthereal={() => {
-              setBuilderState(etherealLuxuryPreset());
+              setBuilderState((current) => ({
+                ...etherealLuxuryPreset(),
+                openSections: current.openSections,
+                activeSceneId: "",
+                cameraDetailsOpen: current.cameraDetailsOpen,
+              }));
               notify("Preset Ethereal Luxury dimuat");
             }}
             onRandom={() => {
-              setBuilderState(randomVibeState());
+              setBuilderState((current) => ({
+                ...randomVibeState(),
+                openSections: current.openSections,
+                activeSceneId: "",
+                cameraDetailsOpen: current.cameraDetailsOpen,
+              }));
               notify("Vibe acak disusun");
             }}
             onAddScene={addBuilderScene}
